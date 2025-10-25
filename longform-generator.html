@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📺 롱폼 대본 생성기</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            margin-bottom: 20px;
+        }
+        
+        .alert {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            color: #856404;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin: 10px 0;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        }
+        
+        .btn-info {
+            background: linear-gradient(135deg, #17a2b8 0%, #00d4ff 100%);
+        }
+        
+        .script-box {
+            background: #000;
+            color: #0f0;
+            padding: 20px;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            white-space: pre-wrap;
+            font-size: 14px;
+            line-height: 1.6;
+            max-height: 600px;
+            overflow-y: auto;
+            margin: 20px 0;
+        }
+        
+        .format-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .tab {
+            flex: 1;
+            padding: 12px;
+            background: #e0e0e0;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        
+        .tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📺 롱폼 대본 생성기</h1>
+            <p>다음주 금전 흐름 미리보기 (5~8분)</p>
+        </div>
+
+        <div class="alert">
+            <strong>💡 롱폼 전략!</strong><br>
+            • 매주 일요일 업로드<br>
+            • 5~8분 분량 (12띠 각 30~40초)<br>
+            • 다음주 월~일 종합 분석<br>
+            • 타임스탬프로 원하는 띠만 빠르게 확인
+        </div>
+
+        <div class="card">
+            <h2 style="margin-bottom: 20px;">📅 다음 주 날짜</h2>
+            <div id="nextWeekDates" style="padding: 15px; background: #f8f9fa; border-radius: 10px; margin-bottom: 20px;">
+                날짜를 확인하세요
+            </div>
+        </div>
+
+        <div class="card">
+            <h2 style="margin-bottom: 20px;">⚙️ 포맷 선택</h2>
+            <div class="format-tabs">
+                <button class="tab active" onclick="selectFormat('vrew')">VREW 용</button>
+                <button class="tab" onclick="selectFormat('premiere')">Premiere 용</button>
+            </div>
+
+            <button class="btn" onclick="generateScript()">
+                ⚡ 다음주 롱폼 대본 생성
+            </button>
+        </div>
+
+        <div id="result" style="display: none;" class="card">
+            <h2>🎬 생성된 대본</h2>
+            
+            <h3 style="margin: 20px 0;">📝 대본 (복사하기)</h3>
+            <div class="script-box" id="scriptBox"></div>
+            
+            <button class="btn btn-success" onclick="copyScript()">
+                📋 대본 복사
+            </button>
+            
+            <button class="btn btn-info" onclick="downloadTXT()">
+                💾 TXT 다운로드
+            </button>
+
+            <div id="description" class="card" style="margin-top: 20px;">
+                <h3>📄 유튜브 설명란</h3>
+                <div class="script-box" id="descriptionBox" style="background: #f8f9fa; color: #333;"></div>
+                <button class="btn btn-success" onclick="copyDescription()">
+                    📋 설명란 복사
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentFormat = 'vrew';
+        let generatedScript = '';
+        let generatedDescription = '';
+
+        // 다음 주 날짜 계산
+        function getNextWeekDates() {
+            const today = new Date();
+            const nextMonday = new Date(today);
+            nextMonday.setDate(today.getDate() + (8 - today.getDay()) % 7 || 7);
+            
+            const dates = [];
+            for (let i = 0; i < 7; i++) {
+                const date = new Date(nextMonday);
+                date.setDate(nextMonday.getDate() + i);
+                dates.push(date);
+            }
+            return dates;
+        }
+
+        // 초기화
+        const nextWeek = getNextWeekDates();
+        const startDate = nextWeek[0];
+        const endDate = nextWeek[6];
+        document.getElementById('nextWeekDates').innerHTML = `
+            <strong>다음주:</strong> ${startDate.getMonth() + 1}월 ${startDate.getDate()}일(월) ~ ${endDate.getMonth() + 1}월 ${endDate.getDate()}일(일)
+        `;
+
+        function selectFormat(format) {
+            currentFormat = format;
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+
+        const zodiacs = [
+            { name: '쥐띠', emoji: '🐭' },
+            { name: '소띠', emoji: '🐮' },
+            { name: '호랑이띠', emoji: '🐯' },
+            { name: '토끼띠', emoji: '🐰' },
+            { name: '용띠', emoji: '🐲' },
+            { name: '뱀띠', emoji: '🐍' },
+            { name: '말띠', emoji: '🐴' },
+            { name: '양띠', emoji: '🐑' },
+            { name: '원숭이띠', emoji: '🐵' },
+            { name: '닭띠', emoji: '🐓' },
+            { name: '개띠', emoji: '🐕' },
+            { name: '돼지띠', emoji: '🐷' }
+        ];
+
+        const weeklyTemplates = [
+            "다음주는 금전운이 상승하는 한 주입니다. 특히 주중에 좋은 기회가 찾아올 수 있어요. 월요일과 화요일 재물 관련 중요한 결정을 내리기 좋습니다. 수요일부터 금요일까지는 꾸준한 흐름을 유지하세요. 주말에는 작은 행운이 있을 수 있습니다.",
+            "다음주 재물운은 안정적입니다. 월화수는 평온한 흐름이고 목금은 작은 기회들이 보입니다. 계획적인 소비와 저축이 중요한 시기예요. 주말에는 가족이나 친구와의 금전 관련 대화가 도움이 될 수 있습니다.",
+            "다음주는 주의가 필요한 한 주입니다. 충동적인 소비를 피하고 꼼꼼한 금전 관리가 필요해요. 월요일부터 수요일까지 특히 신중하세요. 목금토는 조금 나아지고 일요일은 좋은 마무리가 예상됩니다.",
+            "다음주 금전운이 매우 좋습니다. 투자나 재테크 시작하기 좋은 타이밍이에요. 월화수에 기회를 잡으세요. 목금은 결실을 맺고 주말은 여유롭게 즐길 수 있습니다. 적극적으로 움직이는 것이 좋아요.",
+            "다음주는 변화가 많은 한 주입니다. 월화는 조용하지만 수목금에 금전 관련 변동이 있을 수 있어요. 긍정적인 변화니 두려워 말고 기회로 삼으세요. 주말은 새로운 시작을 준비하기 좋습니다.",
+            "다음주 재물운은 점진적으로 상승합니다. 월화는 평범하지만 수요일부터 좋아지기 시작해요. 목금토는 매우 좋고 일요일은 다음 주를 위한 준비 시간입니다. 인내심을 가지고 기다리세요.",
+            "다음주는 활발한 금전 흐름이 예상됩니다. 수입과 지출이 모두 많은 한 주예요. 월화수는 지출 주의하고 목금토는 수입 기회를 노리세요. 일요일은 한 주를 정리하는 시간으로 활용하세요.",
+            "다음주 금전운은 중반이 좋습니다. 월화는 준비 기간이고 수목금이 핵심 타이밍이에요. 이 시기에 중요한 결정을 하세요. 주말은 휴식을 취하며 재충전하는 것이 좋습니다.",
+            "다음주는 꾸준함이 중요한 한 주입니다. 급격한 변화보다는 안정적인 관리가 필요해요. 매일매일 작은 저축이 모여 큰 재물이 됩니다. 주말에는 가계부 정리를 추천합니다.",
+            "다음주 재물운이 강합니다. 과거 투자나 노력이 결실을 맺을 수 있어요. 월화수는 수확의 시기고 목금토는 새로운 기회 모색하세요. 일요일은 여유롭게 즐기며 보상하세요.",
+            "다음주는 신중함이 필요합니다. 큰 지출이나 투자는 미루고 관망하세요. 월화수목은 특히 조심하고 금토일은 조금 나아집니다. 다다음주를 위한 준비 기간으로 활용하세요.",
+            "다음주 금전운이 매우 활발합니다. 새로운 수입원이 생기거나 부수입 기회가 있을 수 있어요. 월화는 탐색 시기고 수목금은 실행하세요. 주말에는 성과를 확인하며 만족할 수 있습니다."
+        ];
+
+        function getRandomWeeklyFortune() {
+            return weeklyTemplates[Math.floor(Math.random() * weeklyTemplates.length)];
+        }
+
+        function generateScript() {
+            const startMonth = startDate.getMonth() + 1;
+            const startDay = startDate.getDate();
+            const endDay = endDate.getDate();
+
+            let script = '';
+            let timestamps = [];
+            let currentTime = 0;
+
+            // 인트로 (20초)
+            script += `[인트로 - 20초]\n`;
+            script += `돈별운세입니다\n`;
+            script += `다음주 ${startMonth}월 ${startDay}일부터 ${endDay}일까지\n`;
+            script += `12띠 금전 흐름 미리보기\n`;
+            script += `타임스탬프로 내 띠를 찾아보세요\n\n`;
+            
+            timestamps.push({ time: '0:00', text: '인트로' });
+            currentTime = 20;
+
+            // 각 띠별 대본 (30초씩)
+            zodiacs.forEach((zodiac, index) => {
+                const minutes = Math.floor(currentTime / 60);
+                const seconds = currentTime % 60;
+                const timeStr = `${minutes}:${String(seconds).padStart(2, '0')}`;
+                
+                const fortune = getRandomWeeklyFortune();
+                
+                script += `[${zodiac.name} - 30초]\n`;
+                script += `${zodiac.name}\n`;
+                script += `${fortune}\n\n`;
+                
+                timestamps.push({ time: timeStr, text: `${zodiac.emoji} ${zodiac.name}` });
+                currentTime += 30;
+            });
+
+            // 아웃트로 (20초)
+            script += `[아웃트로 - 20초]\n`;
+            script += `다음주 금전 흐름 확인하셨나요\n`;
+            script += `복채는 구독과 좋아요로 부탁드립니다\n`;
+            script += `댓글로 당신의 띠도 알려주세요\n`;
+            script += `부자되세요\n\n`;
+
+            generatedScript = script;
+
+            // 설명란 생성
+            generatedDescription = `💰 다음주 12띠 금전 흐름 미리보기 | ${startMonth}월 ${startDay}일~${endDay}일
+
+다음 주 당신의 금전운은 어떨까요?
+12띠 전체의 주간 재물 흐름을 한 번에 확인하세요!
+
+📍 타임스탬프
+${timestamps.map(t => `${t.time} ${t.text}`).join('\n')}
+
+🎯 이렇게 활용하세요:
+✓ 일요일에 미리 확인하고 한 주 계획
+✓ 중요한 금전 결정 타이밍 참고
+✓ 주간 재테크 전략 수립
+
+✨ 매주 일요일 다음주 금전운 업로드
+📅 매일 새벽 6시 오늘의 금전운 쇼츠
+
+🔔 구독과 알림 설정으로 놓치지 마세요!
+
+#12띠운세 #금전운 #재물운 #주간운세 #다음주운세
+#재테크 #돈운세 #주간금전운 #운세 #띠별운세
+#쥐띠 #소띠 #호랑이띠 #토끼띠 #용띠 #뱀띠
+#말띠 #양띠 #원숭이띠 #닭띠 #개띠 #돼지띠`;
+
+            document.getElementById('scriptBox').textContent = script;
+            document.getElementById('descriptionBox').textContent = generatedDescription;
+            document.getElementById('result').style.display = 'block';
+            document.getElementById('result').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function copyScript() {
+            navigator.clipboard.writeText(generatedScript).then(() => {
+                alert('✅ 대본이 복사되었습니다!');
+            });
+        }
+
+        function copyDescription() {
+            navigator.clipboard.writeText(generatedDescription).then(() => {
+                alert('✅ 설명란이 복사되었습니다!');
+            });
+        }
+
+        function downloadTXT() {
+            const startMonth = startDate.getMonth() + 1;
+            const startDay = startDate.getDate();
+            const filename = `${startMonth}${String(startDay).padStart(2, '0')}_다음주금전운.txt`;
+            
+            const blob = new Blob([generatedScript], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>
